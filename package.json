@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:production": "npm run build && playwright test e2e/public-smoke.spec.ts --config=playwright.production.config.ts",
+    "test:e2e:live": "playwright test e2e/public-smoke.spec.ts --config=playwright.live.config.ts",
     "demo:reset": "tsx scripts/reset-demo.ts",
     "demo:secrets": "tsx scripts/generate-demo-secrets.ts",
     "start:production-smoke": "tsx scripts/start-production-smoke.ts",

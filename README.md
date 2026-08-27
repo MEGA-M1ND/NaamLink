@@ -6,9 +6,9 @@ NaamLink is a hackathon prototype for reviewing legitimate name representations 
 
 ## Live demo URL
 
-**Submission placeholder:** `https://REPLACE-WITH-PUBLIC-DEMO-URL.example`
+**Public reviewer demo:** [https://naamlink.vercel.app](https://naamlink.vercel.app)
 
-Before submission, replace the placeholder and test the link in a signed-out browser. The demo must open without an access request.
+Verified from the public HTTPS URL with signed-out browser contexts, including the complete citizen/officer/verifier journey, two simultaneous isolated sessions, mobile layout, mandatory evidence enforcement, excessive-request rejection, simultaneous replay protection, wrong-audience rejection, and revocation.
 
 ## What the prototype demonstrates
 
