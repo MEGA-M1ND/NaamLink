@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Person {
+  id              String @id
+  opaqueSubjectId String @unique
+  displayName     String
+  demoProfile     Boolean @default(false)
+}
+
+model SourceDocument {
+  id              String @id
+  personId        String
+  type            String
+  maskedReference String
+  issuer          String
+  displayedName   String
+  signatureStatus String
+  evidenceHash    String
+  metadata        Json
+}
+
+model EquivalenceApplication {
+  id                    String @id
+  personId              String
+  proposedCanonicalName String
+  status                String
+  submittedAt           DateTime?
+}
+
+model ProposedRelationship {
+  id                String @id
+  applicationId     String
+  sourceDocumentId  String
+  canonicalName     String
+  relationshipType  String
+  analysis          Json
+  reviewStatus      String
+  officerReason     String?
+}
+
+model Credential {
+  id                String @id
+  subjectId         String
+  issuerId          String
+  encodedCredential String
+  publicClaims      Json
+  issuedAt          DateTime
+  expiresAt         DateTime
+  status            String
+}
+
+model VerificationRequest {
+  id              String @id
+  verifierId      String
+  purpose         String
+  requestedClaim  Json
+  audience        String
+  nonce           String @unique
+  retentionPeriod String
+  expiresAt       DateTime
+  status          String
+}
+
+model ConsentRecord {
+  id              String @id
+  personId        String
+  requestId       String
+  decision        String
+  disclosedFields Json
+  timestamp       DateTime
+  withdrawnAt     DateTime?
+}
+
+model AuditEvent {
+  id                String @id
+  actorType         String
+  action            String
+  resourceType      String
+  resourceId        String
+  result            String
+  redactedMetadata  Json
+  timestamp         DateTime
+  previousEventHash String
+  eventHash         String @unique
+}
