@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Vercel's adapter owns its function output. Standalone tracing is retained
+  // only for the repository's Docker image.
+  output: process.env.VERCEL ? undefined : "standalone",
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
   async headers() {
