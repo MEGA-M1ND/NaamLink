@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     const newCookieValue = createSessionCookieValue();
     const newSessionId = verifySessionCookie(newCookieValue);
     if (!newSessionId) throw new Error("Could not establish an isolated demo session");
-    const initialized = initializeDemoSession(existingId, newSessionId, parsed.data.role, sessionCreationKey(request));
+    const initialized = await initializeDemoSession(existingId, newSessionId, parsed.data.role, sessionCreationKey(request));
     const cookieValue = initialized.created ? newCookieValue : existingValue!;
     const response = NextResponse.json({ ok: true, role: parsed.data.role, session: "isolated" }, { headers: { "Cache-Control": "no-store" } });
     response.cookies.set(SESSION_COOKIE_NAME, cookieValue, sessionCookieOptions());

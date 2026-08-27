@@ -31,7 +31,7 @@ Credentials flow issuer service → citizen session. Requests flow verifier → 
 - Citizen session → issuer → verifier: consent triggers a fresh issuer-service-signed proof for one relationship and transaction.
 - Registry: issuer public keys and status references only.
 
-Each visitor has isolated process-local state selected by a signed session cookie. The store enforces configurable idle and absolute expiry, periodic cleanup, a bounded active-session capacity, least-recently-used eviction of inactive sessions, and client-IP creation throttling. In-flight operations hold a session lease, so cleanup and eviction skip them until completion. Operational lifecycle events contain only event type, reason, count, and timestamp. A public demo must run as exactly one long-lived Node instance. Multiple replicas or serverless request routing require a shared transactional store and atomic nonce registry.
+Each visitor has isolated server-side state selected by a signed session cookie. On Vercel, a project-scoped Upstash Redis resource persists the synthetic state, consumed nonce registry, role, idle/absolute expiry, LRU position, and hashed client-IP creation throttle across function instances. A distributed per-session lock serializes operations and prevents simultaneous redemption of one nonce; eviction skips locked sessions. Operational lifecycle events contain only event type, reason, count, and timestamp. The alternate in-memory backend is retained only for one long-lived Node/Docker instance and is not safe for horizontal scaling.
 
 Credential status is aggregate in this build. Suspending one disputed relationship without affecting unrelated relationships requires relationship-level status or separately issued credentials and remains production work.
 

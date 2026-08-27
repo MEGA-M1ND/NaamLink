@@ -174,7 +174,11 @@ const globalForSessions = globalThis as unknown as { naamLinkDemoSessionStore?: 
 const store = globalForSessions.naamLinkDemoSessionStore ?? new DemoSessionStore(DEMO_SESSION_CONFIG, { autoStart: process.env.NODE_ENV !== "test" });
 globalForSessions.naamLinkDemoSessionStore = store;
 
-export function initializeDemoSession(existingSessionId: string | undefined, newSessionId: string, role: Role, creationKey: string) {
+export async function initializeDemoSession(existingSessionId: string | undefined, newSessionId: string, role: Role, creationKey: string) {
+  if (sessionStoreBackend() === "redis") {
+    const { getRedisDemoSessionStore } = await import("./redis-session-store");
+    return getRedisDemoSessionStore().initialize(existingSessionId, newSessionId, role, creationKey);
+  }
   return store.initialize(existingSessionId, newSessionId, role, creationKey);
 }
 
@@ -182,12 +186,25 @@ export function getDemoSession(sessionId: string) {
   return store.get(sessionId);
 }
 
-export function withDemoSession<T>(sessionId: string, operation: (entry: DemoSessionEntry) => T | Promise<T>) {
+export async function withDemoSession<T>(sessionId: string, operation: (entry: DemoSessionEntry) => T | Promise<T>) {
+  if (sessionStoreBackend() === "redis") {
+    const { getRedisDemoSessionStore } = await import("./redis-session-store");
+    return getRedisDemoSessionStore().withSession(sessionId, operation);
+  }
   return store.withSession(sessionId, operation);
 }
 
-export function activeDemoSessionCount() {
+export async function activeDemoSessionCount() {
+  if (sessionStoreBackend() === "redis") {
+    const { getRedisDemoSessionStore } = await import("./redis-session-store");
+    return getRedisDemoSessionStore().count();
+  }
   return store.count();
+}
+
+export function sessionStoreBackend() {
+  if (process.env.NAAMLINK_SESSION_STORE === "redis") return "redis" as const;
+  return "memory" as const;
 }
 
 export const DEMO_SESSION_LIMIT = DEMO_SESSION_CONFIG.maxActive;

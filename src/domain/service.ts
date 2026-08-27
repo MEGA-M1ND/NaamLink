@@ -33,16 +33,24 @@ const actionSchema = z.discriminatedUnion("action", [
 
 type Action = z.infer<typeof actionSchema>;
 
+export interface DemoServiceSnapshot {
+  state: DemoState;
+  consumedNonces: string[];
+}
+
 class DemoService {
   private state: DemoState;
   private holderBinding: string;
   private consumedNonces = new Set<string>();
   private operationQueue: Promise<void> = Promise.resolve();
 
-  constructor(options: { holderBinding?: string; initialState?: DemoState } = {}) {
+  constructor(options: { holderBinding?: string; initialState?: DemoState; consumedNonces?: string[]; appendSeedAudit?: boolean } = {}) {
     this.state = structuredClone(options.initialState ?? createSeedState());
     this.holderBinding = options.holderBinding ?? "isolated-test-holder-binding";
-    this.appendAudit("system", "demo.seeded", "demo", "success", "Synthetic records loaded; no real identity data used.");
+    this.consumedNonces = new Set(options.consumedNonces ?? []);
+    if (options.appendSeedAudit ?? !options.initialState) {
+      this.appendAudit("system", "demo.seeded", "demo", "success", "Synthetic records loaded; no real identity data used.");
+    }
   }
 
   dispatch(role: Role | undefined, raw: unknown) {
@@ -69,6 +77,10 @@ class DemoService {
   }
 
   getState() { return this.safeState(); }
+
+  snapshot(): DemoServiceSnapshot {
+    return { state: structuredClone(this.state), consumedNonces: [...this.consumedNonces] };
+  }
 
   private async handle(role: Role, input: Exclude<Action, { action: "reset" }>) {
     switch (input.action) {

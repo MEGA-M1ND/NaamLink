@@ -56,9 +56,11 @@ Generate fresh values for the host's runtime secret manager:
 npm run demo:secrets
 ```
 
-Configure `NAAMLINK_ISSUER_PRIVATE_JWK` and `NAAMLINK_SESSION_SECRET` as deployment secrets. `NAAMLINK_ISSUER_PUBLIC_JWK` is optional because it can be derived from the private JWK. Never commit, log, paste into a build argument, or bake the private key into an image. The included Dockerfile builds Next.js standalone output and expects secrets only at runtime. `/api/health` returns `503` in production if required secrets are absent. Every session-control variable and its single-instance demo default is documented in [.env.example](.env.example).
+Configure `NAAMLINK_ISSUER_PRIVATE_JWK` and `NAAMLINK_SESSION_SECRET` as deployment secrets. `NAAMLINK_ISSUER_PUBLIC_JWK` is optional because it can be derived from the private JWK. Never commit, log, paste into a build argument, or bake the private key into an image. `/api/health` returns `503` in production if required secrets or the selected session backend are unavailable. Every session-control variable is documented in [.env.example](.env.example).
 
-This submission build supports **one long-lived Node process/container instance**. Each visitor receives a signed HTTP-only cookie and isolated server-side state, so simultaneous incognito sessions do not affect each other. Defaults allow 250 active sessions, expire sessions after 30 idle minutes or four absolute hours, sweep every minute, evict the least-recently-used inactive session at capacity, and limit each client-IP bucket to 12 new sessions per minute. In-flight API operations are pinned during cleanup. Expiry, eviction, and rejected creation emit metadata-only operational events without session IDs, IPs, cookies, tokens, or identity data. The state, nonce registry, rate limiters, and audit trail remain process-local; multi-instance/serverless hosting can lose or fork a journey when requests move between instances. Use exactly one replica with no scale-to-zero for the public demo, and ensure the hosting proxy replaces rather than trusts client-supplied forwarding headers. A durable production system requires a shared transactional store, shared rate limiter, atomic nonce consumption, and managed key infrastructure.
+The Vercel deployment uses `NAAMLINK_SESSION_STORE=redis` with a project-scoped Upstash Redis resource. Each visitor receives a signed HTTP-only cookie whose synthetic state, consumed nonces, role, expiry, LRU position, and session-creation throttle are stored server-side. A distributed per-session lock serializes concurrent operations, so two requests cannot both redeem one nonce. Defaults allow 250 active sessions, expire sessions after 30 idle minutes or four absolute hours, evict the least-recently-used inactive session at capacity, and limit each hashed client-IP bucket to 12 new sessions per minute. Expiry, eviction, and rejected creation emit metadata-only events without session IDs, IPs, cookies, tokens, or identity data.
+
+The included Dockerfile retains `NAAMLINK_SESSION_STORE=memory` support for exactly one long-lived instance. That mode is not multi-instance safe and must not be horizontally scaled. Redis improves demo continuity across Vercel Functions, but it is still prototype storage: there is no backup/recovery guarantee, independent audit ledger, production identity authentication, or key-rotation grace period.
 
 ## Five-minute walkthrough
 
@@ -83,7 +85,7 @@ The loopback-only Docker, trusted HTTPS proxy, firewall, health, and public veri
 - `src/domain/name-analysis.ts`: deterministic, explainable comparison
 - `src/domain/service.ts`: authorization, evidence policy, issuer signing, consent, proof verification, status, and audit
 - `src/domain/issuer-keys.ts`: validated deployment-secret Ed25519 key loading with a development-only fallback
-- `src/domain/demo-session.ts`, `session-config.ts`, and `session-store.ts`: signed cookie identity, configurable lifecycle controls, and per-visitor state isolation
+- `src/domain/demo-session.ts`, `session-config.ts`, `session-store.ts`, and `redis-session-store.ts`: signed cookie identity, configurable lifecycle controls, per-visitor isolation, and Vercel-compatible shared state
 - `src/app/api`: same-origin, validated, throttled JSON routes and readiness health check
 - `src/components/naamlink-app.tsx`: citizen/officer/verifier UI and Security Lab
 - `prisma/schema.prisma`: production-shaped persistence roadmap; it is not the active demo store
@@ -100,13 +102,13 @@ The role switcher is intentionally mock authentication. It does not verify a cit
 
 - Synthetic records are labelled **simulated source-attested**; they are not cryptographically signed by real or development source authorities
 - One synthetic profile, no real enrollment or government integration
-- Process-local isolated sessions and status, not durable or multi-instance-safe
+- Shared Redis demo sessions on Vercel; synthetic state is resettable and has no backup/recovery guarantee
 - Runtime deployment secret, not an HSM/KMS rotation and recovery lifecycle
 - Mock role switching, not production authentication or authorization
 - Server-signed proof with demo-session binding, not citizen-held/hardware signing
 - New minimum-data JWT, not SD-JWT VC or W3C/OpenID conformance
 - Credential-wide suspension/revocation; relationship-scoped lifecycle is not implemented
-- Process-local request/session-creation rate limiting and non-independent audit hashes
+- Redis-backed request serialization/session-creation throttling, but non-independent audit hashes
 - English-only; accessibility checks are practical, not a formal WCAG certification
 
 ## Built with Codex

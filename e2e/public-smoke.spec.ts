@@ -14,6 +14,7 @@ async function action(api: APIRequestContext, input: Record<string, unknown>) {
 }
 
 test("public-link-style golden journey enforces replay, audience, and revocation", async ({ baseURL }, testInfo) => {
+  test.setTimeout(60_000);
   const api = await request.newContext({ baseURL });
   const sessionResponse = await setRole(api, "citizen");
   const setCookie = sessionResponse.headers()["set-cookie"];
@@ -49,10 +50,17 @@ test("public-link-style golden journey enforces replay, audience, and revocation
   await setRole(api, "citizen");
   await action(api, { action: "decideConsent", decision: "approved" });
   await setRole(api, "verifier");
-  state = await action(api, { action: "verifyPresentation" });
-  expect(state.verification.accepted).toBe(true);
-  state = await action(api, { action: "verifyPresentation" });
-  expect(state.verification.accepted).toBe(false);
+  const simultaneous = await Promise.all([
+    api.post("/api/demo", { data: { action: "verifyPresentation" } }),
+    api.post("/api/demo", { data: { action: "verifyPresentation" } })
+  ]);
+  const simultaneousStates = await Promise.all(simultaneous.map(async (response) => {
+    const body = await response.json();
+    expect(response.ok(), JSON.stringify(body)).toBe(true);
+    return body.state;
+  }));
+  expect(simultaneousStates.filter((item) => item.verification.accepted)).toHaveLength(1);
+  state = simultaneousStates.find((item) => !item.verification.accepted);
   expect(state.verification.checks.find((check: { label: string }) => check.label === "Proof not previously used").passed).toBe(false);
   state = await action(api, { action: "runSecurityScenario", scenario: "wrongAudience" });
   expect(state.verification.checks.find((check: { label: string }) => check.label === "Intended audience matches").passed).toBe(false);
