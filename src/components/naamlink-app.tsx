@@ -55,18 +55,23 @@ export function NaamLinkApp() {
     setState(body.state);
   }, []);
 
+  const initializeSession = useCallback(async (nextRole: Role) => {
+    const response = await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: nextRole }) });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error ?? "Could not initialize a private demo session");
+    setRoleState(nextRole);
+    await load();
+  }, [load]);
+
   useEffect(() => {
     void (async () => {
       try {
-        const response = await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "citizen" }) });
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "Could not initialize a private demo session");
-        await load();
+        await initializeSession("citizen");
       } catch (error) {
         setFatal(error instanceof Error ? error.message : "The private demo session could not be initialized safely");
       }
     })();
-  }, [load]);
+  }, [initializeSession]);
 
   useEffect(() => {
     if (!toast) return;
@@ -90,6 +95,11 @@ export function NaamLinkApp() {
     try {
       const response = await fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
       const body = await response.json();
+      if (response.status === 401) {
+        await initializeSession(role);
+        setToast("Your demo session expired and was safely reset. Please retry the action.");
+        return false;
+      }
       if (!response.ok) throw new Error(body.error ?? "The action could not be completed");
       setState(body.state);
       if (success) setToast(success);

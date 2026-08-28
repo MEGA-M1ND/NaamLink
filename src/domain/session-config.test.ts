@@ -8,7 +8,7 @@ describe("demo session configuration", () => {
       idleTtlMs: 1_800_000,
       absoluteTtlMs: 14_400_000,
       cleanupIntervalMs: 60_000,
-      creationLimit: 12,
+      creationLimit: 60,
       creationWindowMs: 60_000,
       creationBucketLimit: 1_000
     });

@@ -53,3 +53,13 @@ test("mobile layout, labelled controls, and IST timestamps remain usable", async
   await page.getByRole("button", { name: "My documents" }).click();
   await expect(page.locator("time").first()).toHaveText("26 Aug 2026, 4:00 pm IST");
 });
+
+test("an expired or cleared browser session is safely reinitialized", async ({ page, context }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Application" }).click();
+  await context.clearCookies();
+  await page.getByLabel(/I declare/).click();
+  await expect(page.getByRole("status")).toHaveText("Your demo session expired and was safely reset. Please retry the action.");
+  await expect(page.getByRole("heading", { name: "Required declaration" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Submit 5 relationships/ })).toBeDisabled();
+});
